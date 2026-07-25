@@ -1,0 +1,259 @@
+.login-wrapper {
+  min-height: 100vh;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 10% 15%, rgba(197, 218, 255, 0.75) 0%, rgba(255, 255, 255, 0) 50%),
+              radial-gradient(circle at 90% 85%, rgba(153, 237, 222, 0.8) 0%, rgba(255, 255, 255, 0) 50%),
+              radial-gradient(circle at 85% 15%, rgba(173, 232, 255, 0.7) 0%, rgba(255, 255, 255, 0) 50%),
+              radial-gradient(circle at 15% 85%, rgba(222, 203, 255, 0.7) 0%, rgba(255, 255, 255, 0) 50%),
+              linear-gradient(135deg, #eef4fc 0%, #e2eff6 100%);
+  padding: 24px;
+}
+
+.login-card {
+  max-width: 1040px;
+  width: 100%;
+  min-height: 600px;
+  background: #ffffff;
+  border-radius: 28px;
+  box-shadow: 0 10px 40px -10px rgba(0,0,0,0.08);
+  border: 1px solid rgba(226, 232, 240, 0.8);
+  display: flex;
+  overflow: hidden;
+}
+
+.login-image-side {
+  width: 50%;
+  position: relative;
+  background-color: #f8fafc;
+  overflow: hidden;
+}
+
+.login-image-side img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.login-form-side {
+  width: 50%;
+  padding: 48px 56px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  background: #ffffff;
+}
+
+.form-inner-max {
+  width: 100%;
+  max-width: 360px;
+  margin: 0 auto;
+}
+
+/* Header & Logo */
+.brand-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 32px;
+}
+
+.logo-badge {
+  width: 48px;
+  height: 48px;
+  min-width: 48px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #0B192C, #1E3E62, #10B981);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  box-shadow: 0 4px 12px rgba(11, 25, 44, 0.15);
+}
+
+.logo-badge svg {
+  width: 24px !important;
+  height: 24px !important;
+}
+
+.brand-title {
+  font-size: 22px;
+  font-weight: 800;
+  color: #0B192C;
+  letter-spacing: -0.5px;
+  line-height: 1.15;
+  display: block;
+}
+
+.brand-subtitle {
+  font-size: 12.5px;
+  color: #94a3b8;
+  display: block;
+  margin-top: 3px;
+}
+
+/* Welcome Text */
+.welcome-heading {
+  font-size: 24px;
+  font-weight: 700;
+  color: #0f172a;
+  margin: 0 0 4px 0;
+}
+
+.welcome-sub {
+  font-size: 14px;
+  color: #64748b;
+  margin: 0 0 24px 0;
+}
+
+/* Form Inputs */
+.input-group {
+  position: relative;
+  margin-bottom: 16px;
+}
+
+.input-icon-left {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #94a3b8;
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+}
+
+.input-icon-left svg {
+  width: 20px !important;
+  height: 20px !important;
+}
+
+.input-icon-right {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #94a3b8;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+}
+
+.input-icon-right svg {
+  width: 20px !important;
+  height: 20px !important;
+}
+
+.custom-input {
+  width: 100%;
+  padding: 14px 16px 14px 44px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  font-size: 14px;
+  color: #1e293b;
+  background: #ffffff;
+  outline: none;
+  transition: all 0.2s ease;
+}
+
+.custom-input:focus {
+  border-color: #0B192C;
+  box-shadow: 0 0 0 3px rgba(11, 25, 44, 0.08);
+}
+
+/* Checkbox & Forgot Password */
+.form-options {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 4px;
+  margin-bottom: 20px;
+}
+
+.checkbox-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: #475569;
+  cursor: pointer;
+  user-select: none;
+}
+
+.forgot-link {
+  font-size: 14px;
+  font-weight: 600;
+  color: #1E3E62;
+  text-decoration: none;
+}
+
+.forgot-link:hover {
+  color: #0B192C;
+}
+
+/* Submit Button */
+.submit-btn {
+  width: 100%;
+  padding: 14px;
+  background: #0B192C;
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 600;
+  border: none;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: 0 4px 12px rgba(11, 25, 44, 0.2);
+}
+
+.submit-btn:hover {
+  background: #1E3E62;
+}
+
+/* Register Footer */
+.register-footer {
+  text-align: center;
+  margin-top: 32px;
+  font-size: 14px;
+  color: #64748b;
+}
+
+.register-link {
+  font-weight: 600;
+  color: #1E3E62;
+  text-decoration: none;
+}
+
+.register-link:hover {
+  color: #0B192C;
+}
+
+/* Responsive */
+@media (max-width: 800px) {
+  .login-card {
+    flex-direction: column;
+  }
+  .login-image-side {
+    display: none;
+  }
+  .login-form-side {
+    width: 100%;
+    padding: 32px 24px;
+  }
+}
+
+.error-alert {
+  display: flex;
+  align-items: center;
+  background-color: #fef2f2;
+  border: 1px solid #fca5a5;
+  color: #b91c1c;
+  padding: 12px 16px;
+  border-radius: 12px;
+  font-size: 13.5px;
+  margin-bottom: 20px;
+  line-height: 1.4;
+}
+

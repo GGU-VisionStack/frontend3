@@ -1,0 +1,77 @@
+<div class="settings-page-wrapper">
+  <div class="settings-header">
+    <h2>Profile Settings</h2>
+    <p>Manage your account details and personalization options</p>
+  </div>
+  
+  <div class="settings-card">
+    
+    <!-- Success Alert -->
+    <div *ngIf="successMessage" style="background: #ecfdf5; border: 1px solid #a7f3d0; color: #10b981; padding: 12px 18px; border-radius: 10px; margin-bottom: 20px; font-weight: 600; font-size: 14px;">
+      {{ successMessage }}
+    </div>
+
+    <!-- Error Alert -->
+    <div *ngIf="errorMessage" style="background: #fef2f2; border: 1px solid #fecaca; color: #ef4444; padding: 12px 18px; border-radius: 10px; margin-bottom: 20px; font-weight: 600; font-size: 14px;">
+      {{ errorMessage }}
+    </div>
+
+    <!-- Profile Avatar Header -->
+    <div class="profile-header">
+      <div class="avatar-wrapper">
+        <img [src]="profile.profileImageUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=150'" alt="Profile Picture" class="profile-avatar">
+        <label class="edit-avatar-btn">
+          <input type="file" (change)="onFileSelected($event)" accept="image/*" hidden>
+          <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path>
+          </svg>
+        </label>
+      </div>
+      <div class="profile-names">
+        <h3>{{ profile.fullName || 'No Name Set' }}</h3>
+        <p>{{ profile.designation || 'No Designation' }} at {{ profile.organization || 'No Organization' }}</p>
+      </div>
+    </div>
+
+    <!-- Edit Form -->
+    <form (ngSubmit)="saveChanges()" class="profile-form">
+      <div class="input-row">
+        <div class="input-group half-width">
+          <label class="input-label">Full Name</label>
+          <input type="text" [(ngModel)]="profile.fullName" name="fullName" class="custom-input" placeholder="Full Name">
+        </div>
+        <div class="input-group half-width">
+          <label class="input-label">Email Address</label>
+          <input type="email" [(ngModel)]="profile.emailAddress" name="emailAddress" class="custom-input" placeholder="Email Address">
+        </div>
+      </div>
+      
+      <div class="input-row">
+        <div class="input-group half-width">
+          <label class="input-label">Phone Number</label>
+          <input type="tel" [(ngModel)]="profile.phoneNumber" name="phoneNumber" class="custom-input" placeholder="Phone Number">
+        </div>
+        <div class="input-group half-width">
+          <label class="input-label">Organization</label>
+          <input type="text" [(ngModel)]="profile.organization" name="organization" class="custom-input" placeholder="Organization">
+        </div>
+      </div>
+
+      <div class="input-row">
+        <div class="input-group half-width">
+          <label class="input-label">Designation</label>
+          <input type="text" [(ngModel)]="profile.designation" name="designation" class="custom-input" placeholder="Designation">
+        </div>
+        <div class="input-group half-width">
+          <label class="input-label">Google Gemini API Key</label>
+          <input type="password" [(ngModel)]="geminiApiKey" name="geminiApiKey" class="custom-input" placeholder="AI Analysis API Key (starts with AIza...)">
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button type="button" class="btn-cancel" (click)="cancel()">Cancel</button>
+        <button type="submit" class="btn-save">Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>

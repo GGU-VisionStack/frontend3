@@ -1,0 +1,141 @@
+<app-navebar>
+  <div class="analysis-page">
+    
+    <!-- Project Selector Bar -->
+    <div class="blueprint-selector-bar" *ngIf="projects.length > 0" style="margin-bottom: 24px; display: flex; align-items: center; gap: 16px; background: #ffffff; border-radius: 18px; border: 1px solid #e2e8f0; padding: 16px 28px; box-shadow: 0 4px 16px -2px rgba(0,0,0,0.03);">
+      <div class="selector-left" style="display: flex; align-items: center; gap: 10px; color: #64748b;">
+        <svg class="blueprint-icon" style="width: 22px; height: 22px; color: #4f46e5;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"></path></svg>
+        <span class="selector-title" style="font-size: 14px; font-weight: 700; color: #475569;">Select Project:</span>
+      </div>
+      <select class="blueprint-select-dropdown" [(ngModel)]="selectedProjectId" (change)="onProjectChange()" style="flex-grow: 1; padding: 10px 16px; border-radius: 12px; border: 1px solid #cbd5e1; font-size: 14.5px; font-weight: 600; color: #1e293b; background-color: #f8fafc; outline: none; cursor: pointer;">
+        <option [value]="null" disabled selected>Select Project</option>
+        <option *ngFor="let p of projects" [value]="p.id">{{ p.projectName }}</option>
+      </select>
+    </div>
+
+    <!-- Empty State when no project is selected -->
+    <div class="empty-state" *ngIf="!selectedProjectId" style="text-align: center; padding: 80px 24px; background: #ffffff; border-radius: 16px; border: 1px solid #f1f5f9; box-shadow: 0 4px 12px -2px rgba(0,0,0,0.04); margin-top: 10px;">
+      <div style="background: #f1f5f9; width: 64px; height: 64px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 20px; color: #64748b;">
+        <svg width="32" height="32" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+      </div>
+      <h3 style="font-size: 18px; font-weight: 700; color: #0f172a; margin-bottom: 8px;">No Project Selected</h3>
+      <p style="color: #64748b; font-size: 14px; max-width: 420px; margin: 0 auto 24px; line-height: 1.5;">Please choose a project from the selector dropdown above to review the AI Computer Vision scan analysis.</p>
+    </div>
+
+    <div *ngIf="selectedProjectId">
+      <!-- Top Summary Banner -->
+      <div class="summary-bar">
+      <div class="proj-info">
+        <h2>{{ getSelectedProjectName() }} (Floor Plan: {{ selectedBlueprint?.targetFloor || 'Ground Level' }})</h2>
+        <p>AI Computer Vision Code Compliance Scan • {{ filteredViolations.length }} Infractions Identified</p>
+      </div>
+
+      <div class="badges-group">
+        <div class="score-badge">
+          <span>Overall AI Score:</span>
+          <span style="font-size: 18px;">{{ selectedBlueprint ? '72%' : 'N/A' }}</span>
+        </div>
+
+        <div class="filter-pills">
+          <button class="pill-btn" [class.active]="filterSeverity === 'All'" (click)="setSeverityFilter('All')">
+            All (4)
+          </button>
+          <button class="pill-btn" [class.active]="filterSeverity === 'Critical'" (click)="setSeverityFilter('Critical')">
+            Critical (1)
+          </button>
+          <button class="pill-btn" [class.active]="filterSeverity === 'High'" (click)="setSeverityFilter('High')">
+            High (1)
+          </button>
+          <button class="pill-btn" [class.active]="filterSeverity === 'Moderate'" (click)="setSeverityFilter('Moderate')">
+            Moderate (1)
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Split Screen: Blueprint vs Violation Inspector -->
+    <div class="analysis-split">
+      
+      <!-- Left Side: Interactive Blueprint Visualizer -->
+      <div class="blueprint-card">
+        <div class="card-title-row">
+          <h3>Architectural Blueprint Plan View (Click Pins to Inspect)</h3>
+          <span style="font-size: 12.5px; color: #64748b; font-weight: 600;">Scale: 1/8" = 1'-0"</span>
+        </div>
+
+        <div class="blueprint-container">
+          <img class="blueprint-img" 
+               [src]="selectedBlueprint?.s3Url || 'https://images.unsplash.com/photo-1503387762-592deb58ef4e?auto=format&fit=crop&q=80&w=1000'" 
+               alt="Architectural CAD Blueprint">
+
+          <!-- Interactive Violation Pins -->
+          <div *ngFor="let v of filteredViolations" 
+               class="pin-marker"
+               [ngClass]="{
+                 'pin-critical': v.severity === 'Critical',
+                 'pin-high': v.severity === 'High',
+                 'pin-mod': v.severity === 'Moderate',
+                 'pin-adv': v.severity === 'Advisory',
+                 'active': selectedPinId === v.id
+               }"
+               [style.left.%]="v.xPct"
+               [style.top.%]="v.yPct"
+               (click)="selectPin(v.id)">
+            {{ v.pinLabel }}
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Side: Code Infraction Inspector & AI Fix Advisor -->
+      <div class="inspector-card" *ngIf="selectedViolation">
+        
+        <div class="inspector-header">
+          <div class="badge-row">
+            <span class="sev-badge" [ngClass]="{
+              'sev-critical': selectedViolation.severity === 'Critical',
+              'sev-high': selectedViolation.severity === 'High',
+              'sev-mod': selectedViolation.severity === 'Moderate',
+              'sev-adv': selectedViolation.severity === 'Advisory'
+            }">
+              {{ selectedViolation.severity }} Severity
+            </span>
+            <span *ngIf="selectedViolation" class="status-badge" [ngClass]="getStatusClass(selectedViolation.status)">
+              Status: {{ selectedViolation.status }}
+            </span>
+          </div>
+
+          <h3 class="violation-title">{{ selectedViolation.title }}</h3>
+          <p class="code-cite">{{ selectedViolation.codeSection }}</p>
+        </div>
+
+        <div class="detail-section">
+          <h4>Exact Infraction Location</h4>
+          <p style="font-weight: 600;">{{ selectedViolation.location }}</p>
+        </div>
+
+        <div class="detail-section">
+          <h4>Infraction Description</h4>
+          <p>{{ selectedViolation.description }}</p>
+        </div>
+
+        <!-- AI Remediation Fix Box -->
+        <div class="ai-fix-box">
+          <div class="ai-fix-title">
+            <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+            <span>AI Suggested Remediation Fix</span>
+          </div>
+          <p class="ai-fix-text">{{ selectedViolation.aiFix }}</p>
+        </div>
+
+        <!-- Mark Resolved Button -->
+        <button class="resolve-btn" (click)="markResolved(selectedViolation)">
+          Mark as Compliant / Override Infraction ✓
+        </button>
+
+      </div>
+
+    </div>
+
+    </div>
+  </div>
+</app-navebar>

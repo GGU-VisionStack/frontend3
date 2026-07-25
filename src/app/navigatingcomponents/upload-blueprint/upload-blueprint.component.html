@@ -1,0 +1,144 @@
+<app-navebar>
+  <div class="upload-page">
+    
+    <div class="page-header">
+      <h2>Upload Architectural Blueprint</h2>
+      <p>Submit CAD (.DWG, .DXF) or PDF floor plans to initiate automated AI building code compliance checks.</p>
+    </div>
+
+    <!-- Main Split Upload Card -->
+    <div class="upload-main-card">
+      
+      <!-- Left Side: Drop Zone / File Preview / AI Scanning Status -->
+      <div>
+        
+        <!-- Drop Zone (Shown when no file is uploaded yet) -->
+        <div class="drop-zone" *ngIf="!isUploaded" (click)="fileInput.click()">
+          <input #fileInput type="file" (change)="onFileSelected($event)" class="hidden-file-input" accept=".pdf,.dwg,.dxf">
+          <div class="drop-icon">
+            <svg width="32" height="32" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path></svg>
+          </div>
+          <div class="drop-title">Drag &amp; drop your architectural plan here</div>
+          <div class="drop-subtitle">Supports PDF, DWG, DXF up to 100MB</div>
+          <button class="browse-btn" type="button">Browse Local Files</button>
+        </div>
+
+        <!-- File Preview Card (Shown once uploaded) -->
+        <div class="file-preview-card" *ngIf="isUploaded">
+          <div class="file-info-row">
+            <div class="file-left">
+              <div class="pdf-icon-box">
+                <svg width="24" height="24" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+              </div>
+              <div>
+                <span class="file-name">{{ fileName }}</span>
+                <span class="file-meta">{{ fileSize }} • Ready for AI Computer Vision Scan</span>
+              </div>
+            </div>
+            <button class="remove-btn" (click)="removeFile()" title="Remove file" *ngIf="!isUploading && (!isScanning || scanProgress === 100)">
+              <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+            </button>
+          </div>
+
+          <!-- Error Alert -->
+          <div *ngIf="errorMessage" class="upload-error-alert">
+            <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="margin-right: 8px; flex-shrink: 0;">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+            </svg>
+            <span>{{ errorMessage }}</span>
+          </div>
+
+          <!-- Uploading to S3 Indicator -->
+          <div class="uploading-indicator" *ngIf="isUploading">
+            <div class="upload-spinner"></div>
+            <span>Uploading to secure cloud storage...</span>
+          </div>
+
+          <!-- S3 URL Success -->
+          <div class="s3-success" *ngIf="uploadedFileUrl">
+            <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="margin-right: 6px; flex-shrink: 0;">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+            </svg>
+            <span>Uploaded to S3: <a [href]="uploadedFileUrl" target="_blank">View File</a></span>
+          </div>
+
+          <!-- Live Scanning Visualizer Box -->
+          <div class="scanning-box" *ngIf="isScanning">
+            <div class="scan-title-row">
+              <span>AI Engine Compliance Analysis</span>
+              <span>{{ scanProgress }}%</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-bar" [style.width.%]="scanProgress"></div>
+            </div>
+            <p class="scan-step">{{ scanStepText }}</p>
+
+            <div style="margin-top: 16px; display: flex; justify-content: flex-end;" *ngIf="scanProgress === 100">
+              <button (click)="goToDashboard()" style="padding: 8px 18px; background: #10B981; color: white; border: none; border-radius: 8px; font-weight: 600; cursor: pointer;">
+                View Report on Dashboard →
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Side: Audit Parameters Configuration Form -->
+      <div class="config-side">
+        <div>
+          <div class="config-header">
+            <h3>Audit Configuration</h3>
+            <p>Select target project parameters and primary regulatory code scope before running the automated compliance scan.</p>
+          </div>
+
+          <!-- Target Project Selection -->
+          <div class="form-group">
+            <label>Target Project Directory</label>
+            <select [(ngModel)]="selectedProjectId" (change)="onProjectSelectChange()" class="form-select">
+              <option [value]="null" disabled selected>Select Project</option>
+              <option *ngIf="projects.length === 0" [value]="null" disabled>No projects found. Please create one.</option>
+              <option *ngFor="let p of projects" [value]="p.id">{{ p.projectName }}</option>
+              <option value="+ Create New Project Entry">+ Create New Project Entry</option>
+            </select>
+          </div>
+
+          <!-- Code Audit Category -->
+          <div class="form-group">
+            <label>Primary Code Regulatory Scope</label>
+            <select [(ngModel)]="auditCategory" class="form-select">
+              <option value="Fire Egress &amp; Life Safety (NFPA 101 / IBC)">Fire Egress &amp; Life Safety (NFPA 101 / IBC Section 1011)</option>
+              <option value="ADA Handicap Accessibility Rules (ICC A117.1)">ADA Handicap Accessibility Rules (ICC A117.1)</option>
+              <option value="Zoning Setbacks &amp; Floor Area Ratio (FAR)">Zoning Setbacks &amp; Floor Area Ratio (FAR)</option>
+              <option value="Structural Load &amp; Wall Thickness Checks">Structural Load &amp; Wall Thickness Checks</option>
+            </select>
+          </div>
+
+          <!-- Floor Level / Section -->
+          <div class="form-group">
+            <label>Target Floor / Structural Level</label>
+            <select [(ngModel)]="floorLevel" class="form-select">
+              <option value="Ground Floor &amp; Lobby Egress">Ground Floor &amp; Lobby Egress</option>
+              <option value="Typical Multi-Story Level (Floors 3-12)">Typical Multi-Story Level (Floors 3-12)</option>
+              <option value="Basement Parking &amp; Ventilation">Basement Parking &amp; Ventilation</option>
+              <option value="Roof Level Equipment Setback">Roof Level Equipment Setback</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Action Button -->
+        <div class="action-row">
+          <button class="scan-btn" [disabled]="!isUploaded || isScanning || isUploading" (click)="startAiScan()">
+            <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+            {{ isUploading ? 'Uploading to S3...' : isScanning ? 'AI Computer Vision Scanning...' : 'Start AI Code Audit Scan' }}
+          </button>
+          
+          <div class="demo-link" *ngIf="!isUploaded">
+            Don't have a file ready? <a (click)="triggerDemoFile()">Click here to load demo blueprint</a>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+  </div>
+</app-navebar>

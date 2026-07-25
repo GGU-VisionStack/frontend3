@@ -1,0 +1,108 @@
+<app-navebar>
+  <div class="violations-page">
+
+    <!-- Top Bar: Filter Tabs & Project Selector -->
+    <div class="top-controls-bar">
+      <div class="filter-tabs">
+        <button class="tab-btn" [class.active]="activeSeverityFilter === 'All'" (click)="setSeverityFilter('All')">
+          All Infractions ({{ violations.length }})
+        </button>
+        <button class="tab-btn" [class.active]="activeSeverityFilter === 'Critical'"
+          (click)="setSeverityFilter('Critical')">
+          Critical Severity
+        </button>
+        <button class="tab-btn" [class.active]="activeSeverityFilter === 'High'" (click)="setSeverityFilter('High')">
+          High Severity
+        </button>
+        <button class="tab-btn" [class.active]="activeSeverityFilter === 'Moderate'"
+          (click)="setSeverityFilter('Moderate')">
+          Moderate Severity
+        </button>
+      </div>
+
+      <div>
+        <select [(ngModel)]="selectedProjectFilter" (change)="setProjectFilter(selectedProjectFilter)"
+          class="project-select">
+          <option value="All Projects">Filter by Project: All Projects</option>
+          <option value="Commercial Complex - Sector 42">Commercial Complex - Sector 42</option>
+          <option value="Residential Building A - Phase 2">Residential Building A - Phase 2</option>
+          <option value="Hospital Medical Annex Tower">Hospital Medical Annex Tower</option>
+          <option value="Metropolitan Shopping Mall">Metropolitan Shopping Mall</option>
+          <option value="Logistics Park & Warehouse Shed 4">Logistics Park & Warehouse Shed 4</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Violations Table Card -->
+    <div class="table-card">
+      <div class="table-responsive">
+        <table class="violations-table">
+          <caption class="sr-only">Violations List</caption>
+          <thead>
+            <tr>
+              <th>Infraction Title & Code Section</th>
+              <th>Target Project</th>
+              <th>Severity</th>
+              <th>AI Suggested Remediation</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let v of filteredViolations">
+              <td>
+                <span class="viol-title">{{ v.title }}</span>
+                <span class="viol-meta">{{ v.codeSection }} • {{ v.category }}</span>
+              </td>
+              <td>
+                <span class="proj-name" style="font-weight: 600; color: #1e293b;">{{ v.project || 'General Portfolio'
+                  }}</span>
+              </td>
+              <td>
+                <span class="sev-badge" [ngClass]="{
+                  'sev-critical': v.severity === 'Critical',
+                  'sev-high': v.severity === 'High',
+                  'sev-mod': v.severity === 'Moderate',
+                  'sev-adv': v.severity === 'Advisory'
+                }">
+                  {{ v.severity }}
+                </span>
+              </td>
+              <td>
+                <div class="ai-fix-text">{{ v.aiFix }}</div>
+              </td>
+              <td>
+                <div class="btn-row">
+                  <button class="action-btn btn-inspect" [routerLink]="['/violation-details', v.id]"
+                    (click)="inspectOnPlan(v)" title="Inspect Violation Details">
+                    <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.478 0-8.268-2.943-9.542-7z">
+                      </path>
+                    </svg>
+                    Inspect
+                  </button>
+                </div>
+              </td>
+            </tr>
+            <tr *ngIf="filteredViolations.length === 0">
+              <td colspan="5" style="text-align: center; padding: 48px; color: #94a3b8;">
+                No infractions match the selected severity or project filter.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast-bar" *ngIf="showToast">
+    <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+    </svg>
+    <span>{{ toastMessage }}</span>
+  </div>
+</app-navebar>

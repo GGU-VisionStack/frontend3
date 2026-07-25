@@ -1,0 +1,116 @@
+<app-navebar>
+  <div class="dashboard-container">
+    
+    <!-- 4 KPI Cards Grid -->
+    <div class="kpi-grid">
+      <div *ngFor="let stat of stats" class="kpi-card">
+        <div class="kpi-header">
+          <!-- Card Icon Box -->
+          <div class="kpi-icon-box" [style.background-color]="stat.iconBg" [style.color]="stat.iconColor">
+            <ng-container [ngSwitch]="stat.iconType">
+              <!-- Projects Folder -->
+              <svg *ngSwitchCase="'projects'" width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"></path></svg>
+              <!-- Compliant Check -->
+              <svg *ngSwitchCase="'compliant'" width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+              <!-- Violations Warning -->
+              <svg *ngSwitchCase="'violations'" width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+              <!-- In Review Clock -->
+              <svg *ngSwitchCase="'review'" width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+            </ng-container>
+          </div>
+          <span class="kpi-title">{{ stat.title }}</span>
+        </div>
+
+        <div>
+          <div class="kpi-value">{{ stat.value }}</div>
+          <div class="kpi-change" [class.pos]="stat.isPositive" [class.neg]="!stat.isPositive">
+            {{ stat.change }}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main 2-Column Split: Compliance Overview & Recent Projects exact to Image 2 -->
+    <div class="split-grid">
+      
+      <!-- Left Card: Compliance Overview -->
+      <div class="section-card">
+        <h3 class="section-title">Compliance Overview</h3>
+        <div class="compliance-content">
+          
+          <!-- Donut Chart SVG -->
+          <div class="chart-wrapper">
+            <svg width="180" height="180" viewBox="0 0 36 36">
+              <!-- Background Circle -->
+              <path stroke="#f1f5f9" stroke-width="3.5" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"></path>
+              <!-- Green Compliant Arc (72%) -->
+              <path stroke="#10b981" stroke-width="3.5" stroke-dasharray="72, 100" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"></path>
+              <!-- Red Non-Compliant Arc (16%) -->
+              <path stroke="#ef4444" stroke-width="3.5" stroke-dasharray="16, 100" stroke-dashoffset="-72" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"></path>
+              <!-- Amber In-Review Arc (12%) -->
+              <path stroke="#f59e0b" stroke-width="3.5" stroke-dasharray="12, 100" stroke-dashoffset="-88" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"></path>
+            </svg>
+            <div class="chart-center-label">
+              <div class="chart-pct">{{ complianceBreakdown.overall }}%</div>
+              <div class="chart-sub">Overall</div>
+            </div>
+          </div>
+
+          <!-- Legend -->
+          <div class="chart-legend">
+            <div class="legend-item">
+              <div class="legend-left">
+                <span class="dot green"></span>
+                <span class="legend-label">Compliant</span>
+              </div>
+              <span class="legend-val">{{ complianceBreakdown.compliant }}</span>
+            </div>
+            <div class="legend-item">
+              <div class="legend-left">
+                <span class="dot red"></span>
+                <span class="legend-label">Non-Compliant</span>
+              </div>
+              <span class="legend-val">{{ complianceBreakdown.nonCompliant }}</span>
+            </div>
+            <div class="legend-item">
+              <div class="legend-left">
+                <span class="dot amber"></span>
+                <span class="legend-label">In Review</span>
+              </div>
+              <span class="legend-val">{{ complianceBreakdown.inReview }}</span>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Right Card: Recent Projects Table exact to Image 2 -->
+      <div class="section-card">
+        <h3 class="section-title">Recent Projects</h3>
+        <div class="table-responsive">
+          <table class="projects-table">
+            <caption class="sr-only">Recent Projects</caption>
+            <thead>
+              <tr>
+                <th>Project Name</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let project of recentProjects">
+                <td class="project-name-cell">{{ project.name }}</td>
+                <td>
+                  <span class="badge" [ngClass]="getStatusClass(project.status)">
+                    {{ project.status }}
+                  </span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+</app-navebar>

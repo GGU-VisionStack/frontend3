@@ -1,0 +1,354 @@
+<app-navebar>
+  <div class="detected-elements-page">
+    
+    <!-- Project Selector Bar -->
+    <div class="blueprint-selector-bar" *ngIf="projects.length > 0">
+      <div class="selector-left">
+        <svg class="blueprint-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"></path></svg>
+        <span class="selector-title">Select Project:</span>
+      </div>
+      <select class="blueprint-select-dropdown" [(ngModel)]="selectedProjectId" (change)="onProjectChange()">
+        <option [value]="null" disabled selected>Select Project</option>
+        <option *ngFor="let p of projects" [value]="p.id">{{ p.projectName }}</option>
+      </select>
+    </div>
+
+    <!-- Top Summary Banner Card -->
+    <div class="summary-header-card">
+      <div class="header-meta-item">
+        <div class="meta-icon-box icon-blue">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"></path></svg>
+        </div>
+        <div>
+          <span class="meta-label">Project Name</span>
+          <span class="meta-value">{{ getSelectedProjectName() }}</span>
+        </div>
+      </div>
+
+      <div class="header-meta-item">
+        <div class="meta-icon-box icon-red" style="padding: 0; overflow: hidden; display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 50%; flex-shrink: 0; background: #fee2e2; border: 2px solid #ef4444; box-shadow: 0 2px 6px rgba(239, 68, 68, 0.15);">
+          <img *ngIf="selectedBlueprint?.s3Url" [src]="selectedBlueprint?.s3Url" style="width: 100%; height: 100%; object-fit: cover;" alt="Blueprint Plan">
+          <svg *ngIf="!selectedBlueprint?.s3Url" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="width: 20px; height: 20px; color: #ef4444;"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path></svg>
+        </div>
+        <div>
+          <span class="meta-label">Blueprint File</span>
+          <span class="meta-value">
+            <a *ngIf="selectedBlueprint?.s3Url" [href]="selectedBlueprint?.s3Url" target="_blank" style="color: inherit; text-decoration: underline;">
+              {{ selectedBlueprint?.blueprintFile }}
+            </a>
+            <span *ngIf="!selectedBlueprint?.s3Url">{{ selectedBlueprint?.blueprintFile || 'No file uploaded' }}</span>
+          </span>
+        </div>
+      </div>
+
+      <div class="header-meta-item">
+        <div class="meta-icon-box icon-gray">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+        </div>
+        <div>
+          <span class="meta-label">Uploaded On</span>
+          <span class="meta-value">{{ formatDate(selectedBlueprint?.uploadedDate) }}</span>
+        </div>
+      </div>
+
+      <div class="header-meta-item">
+        <div class="meta-icon-box icon-green">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+        </div>
+        <div>
+          <span class="meta-label">Status</span>
+          <div style="margin-top: 2px;" [ngSwitch]="selectedBlueprint?.status">
+            <span *ngSwitchCase="'COMPLETED'" class="status-completed-badge">
+              <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+              Completed
+            </span>
+            <span *ngSwitchCase="'PROCESSING'" class="status-processing-badge">
+              Processing
+            </span>
+            <span *ngSwitchDefault class="status-uploaded-badge">
+              {{ selectedBlueprint?.status || 'No status' }}
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Split Layout -->
+    <div class="main-split-grid">
+      
+      <!-- Left Column: Blueprint Visualizer -->
+      <div class="blueprint-card">
+        <div class="card-header-row" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 12px;">
+          <h3 class="card-title" style="margin: 0;">Blueprint Visualizer</h3>
+          
+          <div class="scan-actions" style="display: flex; gap: 10px; align-items: center;">
+            <!-- View Mode Switcher -->
+            <div class="view-mode-toggle" *ngIf="aiAnalysisActive && !isScanning">
+              <button class="toggle-mode-btn" [class.active]="viewMode === 'single'" (click)="viewMode = 'single'">Single View</button>
+              <button class="toggle-mode-btn" [class.active]="viewMode === 'split'" (click)="viewMode = 'split'">Before / After</button>
+            </div>
+
+            <!-- Gemini API Key Badge -->
+            <button class="api-key-config-btn" (click)="openApiKeyModal()" [class.has-key]="!!geminiApiKey" title="Configure Google Gemini API Key">
+              <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+              <span>{{ geminiApiKey ? 'Gemini Key Saved' : 'Enter Gemini Key' }}</span>
+            </button>
+
+            <!-- Run Scan Button -->
+            <button class="btn-run-scan" [disabled]="isScanning || !selectedBlueprint" (click)="runScan()">
+              <svg *ngIf="!isScanning" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+              <div class="loader-spinner" *ngIf="isScanning"></div>
+              <span>{{ isScanning ? 'Scanning Blueprint...' : 'Run Gen AI Scan' }}</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Split View Layout (Only visible after scan is complete and viewMode is split) -->
+        <div class="split-viewport-grid" *ngIf="aiAnalysisActive && !isScanning && viewMode === 'split'">
+          <!-- BEFORE Panel (Clean Blueprint) -->
+          <div class="split-panel">
+            <div class="panel-header">
+              <span class="panel-title">BEFORE</span>
+              <span class="panel-subtitle">SOURCE FLOOR PLAN</span>
+            </div>
+            <div class="cad-viewport split-viewport">
+              <div class="zoom-toolbar">
+                <button class="zoom-btn" (click)="zoomIn()" title="Zoom In">+</button>
+                <button class="zoom-btn" (click)="zoomOut()" title="Zoom Out">-</button>
+                <button class="zoom-btn" (click)="resetZoom()" title="Reset Zoom">
+                  <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"></path></svg>
+                </button>
+              </div>
+              <div class="cad-drawing-layer" [style.transform]="'scale(' + zoomLevel + ')'">
+                <img *ngIf="selectedBlueprint?.s3Url" [src]="selectedBlueprint?.s3Url" alt="Source Floor Plan" class="blueprint-bg-img">
+              </div>
+            </div>
+          </div>
+
+          <!-- AFTER Panel (Augmented Blueprint with Highlights) -->
+          <div class="split-panel">
+            <div class="panel-header">
+              <span class="panel-title">AFTER</span>
+              <span class="panel-subtitle">IDENTIFIED FEATURES (AUGMENTED)</span>
+            </div>
+            <div class="cad-viewport split-viewport">
+              <div class="zoom-toolbar">
+                <button class="zoom-btn" (click)="zoomIn()" title="Zoom In">+</button>
+                <button class="zoom-btn" (click)="zoomOut()" title="Zoom Out">-</button>
+                <button class="zoom-btn" (click)="resetZoom()" title="Reset Zoom">
+                  <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"></path></svg>
+                </button>
+              </div>
+              <div class="cad-drawing-layer" [style.transform]="'scale(' + zoomLevel + ')'">
+                <img *ngIf="selectedBlueprint?.s3Url" [src]="selectedBlueprint?.s3Url" alt="Augmented Plan" class="blueprint-bg-img">
+
+                <!-- Bounding Box Overlays -->
+                <div>
+                  <div *ngFor="let overlay of overlays">
+                    <div class="overlay-box dynamic-overlay" 
+                         *ngIf="isCategoryVisible(overlay.category)"
+                         [ngStyle]="overlay.customStyle">
+                      <div class="overlay-room-label" *ngIf="overlay.category !== 'Walls' && overlay.category !== 'Windows/Openings'">
+                        <span class="overlay-room-title">{{ overlay.label }}</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Single Viewport Container (for Pending scan, Scanning active, or Single View mode) -->
+        <div class="cad-viewport" *ngIf="!aiAnalysisActive || isScanning || viewMode === 'single'">
+          <!-- Zoom Controls (Only show if blueprint image is active and not scanning) -->
+          <div class="zoom-toolbar" *ngIf="!isScanning">
+            <button class="zoom-btn" (click)="zoomIn()" title="Zoom In">+</button>
+            <button class="zoom-btn" (click)="zoomOut()" title="Zoom Out">-</button>
+            <button class="zoom-btn" (click)="resetZoom()" title="Reset Zoom">
+              <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"></path></svg>
+            </button>
+          </div>
+
+          <!-- Drawing Layer (Always visible, containing the blueprint image) -->
+          <div class="cad-drawing-layer" [style.transform]="'scale(' + zoomLevel + ')'" [style.opacity]="isScanning ? '0.45' : '1'">
+            <!-- Dynamic Blueprint Image Background -->
+            <img *ngIf="selectedBlueprint?.s3Url" [src]="selectedBlueprint?.s3Url" alt="Blueprint Plan" class="blueprint-bg-img">
+
+            <!-- Overlays (Only visible after scan complete) -->
+            <ng-container *ngIf="aiAnalysisActive && !isScanning">
+              <div *ngFor="let overlay of overlays">
+                <div class="overlay-box dynamic-overlay" 
+                     *ngIf="isCategoryVisible(overlay.category)"
+                     [ngStyle]="overlay.customStyle">
+                  <div class="overlay-room-label" *ngIf="overlay.category !== 'Walls' && overlay.category !== 'Windows/Openings'">
+                    <span class="overlay-room-title">{{ overlay.label }}</span>
+                  </div>
+                </div>
+              </div>
+            </ng-container>
+          </div>
+
+          <!-- Pending Analysis Translucent Overlay -->
+          <div class="pending-scan-overlay" *ngIf="!aiAnalysisActive && !isScanning" (click)="runScan()">
+            <div class="pending-box">
+              <svg class="pulse-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+              <h4>Gen AI Analysis Pending</h4>
+              <p>Click "Run Gen AI Scan" to run element detection on this blueprint plan.</p>
+            </div>
+          </div>
+
+          <!-- Scanning Overlay with Laser Sweeper and Progress status -->
+          <div class="scanning-overlay" *ngIf="isScanning">
+            <div class="scan-laser-line"></div>
+            <div class="scanning-status-card">
+              <div class="scan-loader-spinner"></div>
+              <h4>{{ scanStepText }}</h4>
+              <div class="scan-progress-bar-wrapper">
+                <div class="scan-progress-bar" [style.width.%]="scanProgress"></div>
+              </div>
+              <span class="scan-pct">{{ scanProgress }}% Complete</span>
+            </div>
+          </div>
+
+          <!-- Confidence Pill Footer -->
+          <div class="confidence-footer" *ngIf="aiAnalysisActive && !isScanning">
+            <span>AI detection confidence:</span>
+            <span class="conf-pill">92%</span>
+          </div>
+        </div>
+
+        <!-- Horizontal Legend Bar (matching the design specifications) -->
+        <div class="horizontal-legend-bar" *ngIf="aiAnalysisActive && !isScanning">
+          <div class="legend-pill"><span class="color-dot wall-dot"></span> Wall</div>
+          <div class="legend-pill"><span class="color-dot door-dot"></span> Door</div>
+          <div class="legend-pill"><span class="color-dot window-dot"></span> Window</div>
+          <div class="legend-pill"><span class="color-dot kitchen-dot"></span> Kitchen</div>
+          <div class="legend-pill"><span class="color-dot living-dot"></span> Living Room</div>
+          <div class="legend-pill"><span class="color-dot bedroom-dot"></span> Bedroom</div>
+          <div class="legend-pill"><span class="color-dot bathroom-dot"></span> Bathroom</div>
+          <div class="legend-pill"><span class="color-dot laundry-dot"></span> Laundry</div>
+          <div class="legend-pill"><span class="color-dot office-dot"></span> Office</div>
+          <div class="legend-pill"><span class="color-dot stair-dot"></span> Stair</div>
+          <div class="legend-pill"><span class="color-dot corridor-dot"></span> Corridor</div>
+        </div>
+      </div>
+
+      <!-- Right Column: Summary Cards & Export -->
+      <div class="right-column-stack">
+        
+        <!-- Card 1: Element Summary -->
+        <div class="summary-tiles-card">
+          <h3 class="card-title" style="margin-bottom: 16px;">Element Summary</h3>
+          
+          <div class="tiles-grid">
+            <div *ngFor="let cat of categories" class="stat-tile" [class.inactive]="!cat.visible || !aiAnalysisActive" (click)="toggleCategory(cat)">
+              <div class="tile-icon" [style.background]="cat.iconBg" [style.color]="cat.color" [style.border-color]="cat.iconBorder">
+                <!-- Dynamic Icons for custom classifications -->
+                <ng-container [ngSwitch]="cat.type">
+                  <svg *ngSwitchCase="'Walls'" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2"></path></svg>
+                  <svg *ngSwitchCase="'Bedrooms'" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path></svg>
+                  <svg *ngSwitchCase="'Kitchen'" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"></path></svg>
+                  <svg *ngSwitchCase="'Living Area'" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path></svg>
+                  <svg *ngSwitchCase="'Hallway'" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path></svg>
+                  <svg *ngSwitchCase="'Bathroom'" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7v8a2 2 0 002 2h6M8 7V5a2 2 0 012-2h4.586a1 1 0 01.707.293l4.414 4.414a1 1 0 01.293.707V15a2 2 0 01-2 2h-2M8 7H6a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2v-2"></path></svg>
+                  <svg *ngSwitchCase="'Garage/Utility'" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
+                  <svg *ngSwitchCase="'Windows/Openings'" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h12a2 2 0 012 2v12a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM12 4v16M4 12h16"></path></svg>
+                </ng-container>
+              </div>
+              <div>
+                <span class="tile-type">{{ cat.type }}</span>
+                <span class="tile-count">{{ aiAnalysisActive ? cat.count : '—' }}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Legend -->
+          <div class="legend-section" *ngIf="aiAnalysisActive">
+            <div class="legend-title">Legend</div>
+            <div class="legend-items">
+              <div *ngFor="let cat of categories" class="legend-item" (click)="toggleCategory(cat)" [style.opacity]="cat.visible ? 1 : 0.4">
+                <div class="legend-color-box" [style.background]="cat.color"></div>
+                <span>{{ cat.type }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 2: Detected Elements List -->
+        <div class="list-table-card">
+          <h3 class="card-title" style="margin-bottom: 16px;">Detected Elements List</h3>
+          
+          <table class="elements-table">
+            <caption class="sr-only">Detected Elements List</caption>
+            <thead>
+              <tr>
+                <th>Element Type</th>
+                <th>Count</th>
+                <th>Confidence</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let cat of categories">
+                <td>
+                  <div class="type-cell">
+                    <div class="type-icon-dot" [style.background]="cat.iconBg" [style.color]="cat.color">
+                      <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>
+                    </div>
+                    <span>{{ cat.type }}</span>
+                  </div>
+                </td>
+                <td style="font-weight: 700; color: #334155;">{{ aiAnalysisActive ? cat.count : '—' }}</td>
+                <td style="font-weight: 700; color: #64748b;">{{ aiAnalysisActive ? cat.confidence + '%' : '—' }}</td>
+                <td>
+                  <button class="eye-btn" [disabled]="!aiAnalysisActive" [class.hidden-eye]="!cat.visible || !aiAnalysisActive" (click)="toggleCategory(cat)" [title]="cat.visible ? 'Hide Overlay' : 'Show Overlay'">
+                    <svg *ngIf="cat.visible" width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
+                    <svg *ngIf="!cat.visible" width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"></path></svg>
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+
+          <button class="btn-export" [disabled]="!aiAnalysisActive" (click)="exportCSV()">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+            Export Elements (CSV)
+          </button>
+        </div>
+
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast-bar" *ngIf="showToast">
+    <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+    <span>{{ toastMessage }}</span>
+  </div>
+
+  <!-- API Key Configuration Modal -->
+  <div class="modal-backdrop" *ngIf="showApiKeyModal">
+    <div class="api-key-modal">
+      <div class="modal-header">
+        <h3>Google Gemini API Key</h3>
+        <button class="close-modal-btn" (click)="closeApiKeyModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p>Configure a Google Gemini API Key to enable live Gen AI blueprint analysis on custom drawings. If not specified, the system runs in offline simulation mode.</p>
+        <div class="input-group">
+          <label class="modal-label">Gemini API Key</label>
+          <input type="password" class="modal-input" [(ngModel)]="tempApiKey" placeholder="AIzaSy...">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-remove-key" *ngIf="geminiApiKey" (click)="removeApiKey()">Remove Key</button>
+        <div style="flex-grow: 1;"></div>
+        <button class="btn-cancel-modal" (click)="closeApiKeyModal()">Cancel</button>
+        <button class="btn-save-modal" (click)="saveApiKey()">Save Key</button>
+      </div>
+    </div>
+  </div>
+</app-navebar>

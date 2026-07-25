@@ -1,0 +1,26 @@
+@import '../login/login.component.css';
+
+.register-inner-max {
+  max-width: 520px; /* Wider to accommodate two columns */
+}
+
+.input-row {
+  display: flex;
+  gap: 16px;
+}
+
+.half-width {
+  flex: 1;
+}
+
+/* Make custom-input padding slightly smaller on the right since we don't have right icons */
+.custom-input {
+  padding-right: 16px; 
+}
+
+@media (max-width: 600px) {
+  .input-row {
+    flex-direction: column;
+    gap: 0;
+  }
+}

@@ -1,0 +1,354 @@
+<app-navebar>
+  <div class="reports-page">
+    
+    <!-- Top Bar with Project Switcher -->
+    <div class="page-top-switcher">
+      <div class="switcher-title">
+        <h2>Compliance Report Dashboard</h2>
+        <span class="sub-caption">Real-time architectural code analysis and executive audit dossier</span>
+      </div>
+      <div class="switcher-controls" *ngIf="projects.length > 0">
+        <label>Select Target Project:</label>
+        <select [(ngModel)]="selectedProjectId" (change)="onProjectChange()" class="project-select-dropdown">
+          <option [value]="null" disabled selected>Select Project</option>
+          <option *ngFor="let p of projects" [value]="p.id">{{ p.projectName }}</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Empty State when no project is selected -->
+    <div class="empty-state" *ngIf="!selectedProjectId" style="text-align: center; padding: 80px 24px; background: #ffffff; border-radius: 16px; border: 1px solid #f1f5f9; box-shadow: 0 4px 12px -2px rgba(0,0,0,0.04); margin-top: 24px;">
+      <div style="background: #f1f5f9; width: 64px; height: 64px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 20px; color: #64748b;">
+        <svg width="32" height="32" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+      </div>
+      <h3 style="font-size: 18px; font-weight: 700; color: #0f172a; margin-bottom: 8px;">No Project Selected</h3>
+      <p style="color: #64748b; font-size: 14px; max-width: 420px; margin: 0 auto 24px; line-height: 1.5;">Please choose a target project from the selector dropdown above to review the detailed Compliance Report Dashboard.</p>
+    </div>
+
+    <div *ngIf="selectedProjectId">
+      <!-- Top Summary Banner Card (Exact Screenshot Style) -->
+      <div class="summary-header-card" *ngIf="dashboardData">
+      <div class="header-meta-item">
+        <div class="meta-icon-box icon-blue">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"></path></svg>
+        </div>
+        <div>
+          <span class="meta-label">Project Name</span>
+          <span class="meta-value">{{ dashboardData.projectName }}</span>
+        </div>
+      </div>
+
+      <div class="header-meta-item">
+        <div class="meta-icon-box icon-red" style="padding: 0; overflow: hidden; display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 50%; flex-shrink: 0; background: #fee2e2; border: 2px solid #ef4444; box-shadow: 0 2px 6px rgba(239, 68, 68, 0.15);">
+          <img *ngIf="selectedBlueprint?.s3Url" [src]="selectedBlueprint?.s3Url" style="width: 100%; height: 100%; object-fit: cover;" alt="Blueprint Plan">
+          <span *ngIf="!selectedBlueprint?.s3Url" style="font-size: 11px; font-weight: 800; color: #ef4444; letter-spacing: -0.5px;">PDF</span>
+        </div>
+        <div>
+          <span class="meta-label">Blueprint File</span>
+          <span class="meta-value">
+            <a *ngIf="selectedBlueprint?.s3Url" [href]="selectedBlueprint?.s3Url" target="_blank" style="color: inherit; text-decoration: underline;">
+              {{ dashboardData.blueprintFile }}
+            </a>
+            <span *ngIf="!selectedBlueprint?.s3Url">{{ dashboardData.blueprintFile }}</span>
+          </span>
+        </div>
+      </div>
+
+      <div class="header-meta-item">
+        <div class="meta-icon-box icon-gray">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+        </div>
+        <div>
+          <span class="meta-label">Analysis Date</span>
+          <span class="meta-value">{{ dashboardData.analysisDate }}</span>
+        </div>
+      </div>
+
+      <div class="header-meta-item">
+        <div class="meta-icon-box icon-green">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+        </div>
+        <div>
+          <span class="meta-label">Overall Status</span>
+          <div style="margin-top: 2px;">
+            <span class="status-badge" [ngClass]="{
+              'status-non-compliant': dashboardData.overallStatus === 'Non-Compliant',
+              'status-compliant': dashboardData.overallStatus === 'Compliant'
+            }">
+              {{ dashboardData.overallStatus }}
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Compliance Overview Section Card -->
+    <div class="overview-card" *ngIf="dashboardData">
+      <h3 class="card-title">Compliance Overview</h3>
+      
+      <div class="overview-grid">
+        
+        <!-- Gauge Column -->
+        <div class="overview-col gauge-col">
+          <div class="gauge-container">
+            <svg class="gauge-svg" viewBox="0 0 200 115">
+              <!-- Background Semi-Circle Arc -->
+              <path d="M 24 100 A 76 76 0 0 1 176 100" fill="none" stroke="#e2e8f0" stroke-width="16" stroke-linecap="round"></path>
+              <!-- Colored Gauge Progress Arc exactly matching percentage from left to right -->
+              <path d="M 24 100 A 76 76 0 0 1 176 100" fill="none" stroke="url(#gaugeGradient)" stroke-width="16" stroke-linecap="round" [attr.stroke-dasharray]="getGaugeDasharray(dashboardData.overallScore)" stroke-dashoffset="0"></path>
+              <!-- Gradient Definition -->
+              <defs>
+                <linearGradient id="gaugeGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#ef4444" />
+                  <stop offset="60%" stop-color="#f97316" />
+                  <stop offset="100%" stop-color="#10b981" />
+                </linearGradient>
+              </defs>
+              <!-- Indicator Marker exactly on the arch at percentage position -->
+              <polygon points="100,16 94,24 106,24" fill="#0f172a" [attr.transform]="getNeedleTransform(dashboardData.overallScore)" />
+              <!-- Percentage & Status Centered Exactly Inside the Semi-Circle -->
+              <text x="100" y="74" text-anchor="middle" font-size="32" font-weight="800" fill="#ef4444">{{ dashboardData.overallScore }}%</text>
+              <text x="100" y="96" text-anchor="middle" font-size="13" font-weight="700" fill="#ef4444">{{ dashboardData.overallStatus }}</text>
+            </svg>
+          </div>
+          <div class="col-caption">Overall Compliance Score</div>
+        </div>
+
+        <!-- Total Violations Column -->
+        <div class="overview-col stat-col">
+          <div class="icon-circle circle-red">
+            <svg width="22" height="22" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"></path></svg>
+          </div>
+          <div class="stat-number">{{ dashboardData.totalViolations }}</div>
+          <div class="col-caption">Total Violations</div>
+        </div>
+
+        <!-- Major Violations Column -->
+        <div class="overview-col stat-col">
+          <div class="icon-circle circle-orange">
+            <svg width="22" height="22" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+          </div>
+          <div class="stat-number">{{ dashboardData.majorViolations }}</div>
+          <div class="col-caption">Major Violations</div>
+        </div>
+
+        <!-- Minor Violations Column -->
+        <div class="overview-col stat-col">
+          <div class="icon-circle circle-yellow">
+            <svg width="22" height="22" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+          </div>
+          <div class="stat-number">{{ dashboardData.minorViolations }}</div>
+          <div class="col-caption">Minor Violations</div>
+        </div>
+
+        <!-- Compliant Items Column -->
+        <div class="overview-col stat-col">
+          <div class="icon-circle circle-green">
+            <svg width="22" height="22" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>
+          </div>
+          <div class="stat-number">{{ dashboardData.compliantItems }}</div>
+          <div class="col-caption">Compliant Items</div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Middle Split Section (2 Columns) -->
+    <div class="middle-grid" *ngIf="dashboardData">
+      
+      <!-- Card 1: Compliance by Category -->
+      <div class="chart-card">
+        <h3 class="card-title" style="margin-bottom: 24px;">Compliance by Category</h3>
+        
+        <div class="chart-flex-wrapper">
+          <!-- Pie Chart SVG (4 equal quadrants) -->
+          <div class="donut-container">
+            <svg viewBox="0 0 200 200" class="donut-svg">
+              <!-- Segment 1: Fire Safety (Top-Right quadrant 0° to 90°, Red #ef4444) -->
+              <path d="M 100 0 A 100 100 0 0 1 200 100 L 100 100 Z" fill="#ef4444"></path>
+              <text x="145" y="55" text-anchor="middle" dominant-baseline="middle" font-size="16" font-weight="800" fill="#ffffff">40%</text>
+
+              <!-- Segment 2: Structural Safety (Bottom-Right quadrant 90° to 180°, Orange #f97316) -->
+              <path d="M 200 100 A 100 100 0 0 1 100 200 L 100 100 Z" fill="#f97316"></path>
+              <text x="145" y="145" text-anchor="middle" dominant-baseline="middle" font-size="16" font-weight="800" fill="#ffffff">25%</text>
+
+              <!-- Segment 3: Accessibility (Bottom-Left quadrant 180° to 270°, Yellow #eab308) -->
+              <path d="M 100 200 A 100 100 0 0 1 0 100 L 100 100 Z" fill="#eab308"></path>
+              <text x="55" y="145" text-anchor="middle" dominant-baseline="middle" font-size="16" font-weight="800" fill="#ffffff">20%</text>
+
+              <!-- Segment 4: Environmental (Top-Left quadrant 270° to 360°, Green #10b981) -->
+              <path d="M 0 100 A 100 100 0 0 1 100 0 L 100 100 Z" fill="#10b981"></path>
+              <text x="55" y="55" text-anchor="middle" dominant-baseline="middle" font-size="16" font-weight="800" fill="#ffffff">15%</text>
+            </svg>
+          </div>
+
+          <!-- Legend Stack -->
+          <div class="legend-stack">
+            <div *ngFor="let cat of dashboardData.categories" class="legend-row">
+              <div class="legend-left">
+                <div class="legend-color-box" [style.background]="cat.color"></div>
+                <span class="legend-cat-name">{{ cat.categoryName }}</span>
+              </div>
+              <div class="legend-right">
+                <span class="legend-pct">{{ cat.donutPercentage }}%</span>
+                <span class="legend-fraction">({{ cat.compliantCount }}/{{ cat.requiredCount }})</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 2: Compliance Details Table -->
+      <div class="table-details-card">
+        <h3 class="card-title" style="margin-bottom: 16px;">Compliance Details</h3>
+        
+        <div class="table-responsive">
+          <table class="compliance-table">
+            <caption class="sr-only">Compliance Details</caption>
+            <thead>
+              <tr>
+                <th>Category</th>
+                <th style="text-align: center;">Required</th>
+                <th style="text-align: center;">Compliant</th>
+                <th style="text-align: center;">Non-Compliant</th>
+                <th style="text-align: right;">Compliance %</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let cat of dashboardData.categories">
+                <td style="font-weight: 600; color: #334155;">{{ cat.categoryName }}</td>
+                <td style="text-align: center; color: #475569;">{{ cat.requiredCount }}</td>
+                <td style="text-align: center; color: #475569;">{{ cat.compliantCount }}</td>
+                <td style="text-align: center; color: #475569;">{{ cat.nonCompliantCount }}</td>
+                <td style="text-align: right; font-weight: 700;" [style.color]="cat.compliancePercentage < 65 ? '#ef4444' : '#f97316'">
+                  {{ cat.compliancePercentage }}%
+                </td>
+              </tr>
+            </tbody>
+            <tfoot>
+              <tr>
+                <td style="font-weight: 800; color: #0f172a;">Total</td>
+                <td style="text-align: center; font-weight: 800; color: #0f172a;">55</td>
+                <td style="text-align: center; font-weight: 800; color: #0f172a;">35</td>
+                <td style="text-align: center; font-weight: 800; color: #0f172a;">20</td>
+                <td style="text-align: right; font-weight: 800; color: #ef4444; font-size: 15px;">56%</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Bottom Split Section (3 Columns) -->
+    <div class="bottom-grid" *ngIf="dashboardData">
+      
+      <!-- Card 1: Summary & Recommendations -->
+      <div class="bottom-card summary-rec-card">
+        <h3 class="card-title" style="margin-bottom: 14px;">Summary & Recommendations</h3>
+        <p class="summary-text">{{ dashboardData.summaryText }}</p>
+      </div>
+
+      <!-- Card 2: Recommended Actions -->
+      <div class="bottom-card actions-list-card">
+        <h3 class="card-title" style="margin-bottom: 14px;">Recommended Actions</h3>
+        <ul class="recommendations-list">
+          <li *ngFor="let rec of dashboardData.recommendedActions">
+            <span class="bullet-dot"></span>
+            <span>{{ rec }}</span>
+          </li>
+        </ul>
+      </div>
+
+      <!-- Card 3: Report Actions -->
+      <div class="bottom-card buttons-card">
+        <h3 class="card-title" style="margin-bottom: 16px;">Report Actions</h3>
+        <div class="report-buttons-stack">
+          <button class="btn-report-action" (click)="downloadPDF()">
+            <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+            <span>Download Report (PDF)</span>
+          </button>
+
+          <button class="btn-report-action" (click)="downloadDOCX()">
+            <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+            <span>Download Report (DOCX)</span>
+          </button>
+
+          <button class="btn-report-action" (click)="shareReport()">
+            <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"></path></svg>
+            <span>Share Report</span>
+          </button>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Archived Compliance Dossiers & Municipal Submission Log -->
+    <div class="archive-section-card">
+      <div class="archive-header">
+        <div>
+          <h3 class="card-title">Archived Compliance Dossiers & Export Log</h3>
+          <p class="archive-subtitle">Stamped audit dossiers, municipal inspection certificates, and previous PDF runs.</p>
+        </div>
+      </div>
+
+      <div class="table-responsive" style="margin-top: 16px;">
+        <table class="archive-table">
+          <caption class="sr-only">Archived Compliance Dossiers</caption>
+          <thead>
+            <tr>
+              <th>Dossier ID & Title</th>
+              <th>Target Project</th>
+              <th>Code Standard</th>
+              <th>Generated Date</th>
+              <th>Format & Size</th>
+              <th>Status</th>
+              <th style="text-align: center;">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let rep of filteredReports">
+              <td>
+                <div class="rep-title-cell">
+                  <span class="rep-id">{{ rep.id }}</span>
+                  <span class="rep-title">{{ rep.title }}</span>
+                </div>
+              </td>
+              <td><span style="font-weight: 600; color: #334155;">{{ rep.project }}</span></td>
+              <td><span class="code-pill">{{ rep.codeStandard }}</span></td>
+              <td><span style="font-size: 13px; color: #64748b;">{{ rep.generatedDate }}</span></td>
+              <td><span style="font-size: 13px; font-weight: 600; color: #475569;">{{ rep.format }} ({{ rep.size }})</span></td>
+              <td>
+                <span class="status-pill" [ngClass]="{
+                  'pill-certified': rep.status === 'Certified Compliant',
+                  'pill-action': rep.status === 'Action Required',
+                  'pill-pending': rep.status === 'Pending Municipal Review'
+                }">
+                  {{ rep.status }}
+                </span>
+              </td>
+              <td style="text-align: center;">
+                <div class="archive-actions">
+                  <button class="btn-archive-dl" (click)="downloadTableReport(rep)" title="Download Archived Copy">
+                    <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                  </button>
+                  <button class="btn-archive-submit" (click)="sendToMunicipality(rep)" title="Submit to Municipal Portal">
+                    <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path></svg>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast-bar" *ngIf="showToast">
+    <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+    <span>{{ toastMessage }}</span>
+  </div>
+</app-navebar>
